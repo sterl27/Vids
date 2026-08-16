@@ -37,7 +37,7 @@ function getGeminiClient() {
 // API endpoint for Video Intelligence feature analysis
 app.post("/api/analyze", async (req, res) => {
   try {
-    const { feature, keyframes, videoDuration, customPrompt } = req.body;
+    const { feature, keyframes, videoDuration, customPrompt, start, end } = req.body;
 
     if (!feature) {
       return res.status(400).json({ error: "Missing required parameter: feature" });
@@ -156,6 +156,7 @@ JSON Response Schema:
 Guidelines:
 - Normalized bounding boxes MUST use coordinates from 0 to 100 representing percentage of video width/height.
 - Make sure timestamps match or interpolate logically within the video duration of ${videoDuration || 10} seconds.
+${start !== undefined && end !== undefined ? `- These frames correspond to a user-selected video segment from ${start.toFixed(1)}s to ${end.toFixed(1)}s. Ensure detection timestamps and annotations correspond strictly to actions occurring in this specific range.` : ""}
 - Ensure the JSON is syntactically valid and contains no trailing commas. Do not wrap the JSON in markdown code blocks. Just return the raw JSON text.
 ${customPrompt ? `User Custom context/prompt: "${customPrompt}"` : ""}
 Specific Feature Instructions:

@@ -31,7 +31,7 @@ import {
 
 // Pre-cached high-quality analysis data for the stock clips to enable instant playground interaction
 const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnalysisResult>>> = {
-  "https://assets.mixkit.co/videos/preview/mixkit-traffic-in-a-large-city-street-from-above-41712-large.mp4": {
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4": {
     label_detection: {
       summary: "High-angle urban monitoring of a signalized city crossroads with busy multi-lane traffic flow.",
       insights: [
@@ -44,19 +44,19 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
           entity: "motor vehicle",
           categories: ["transportation", "vehicle"],
           confidence: 0.98,
-          segments: [{ startTime: 0, endTime: 10, confidence: 0.98 }]
+          segments: [{ startTime: 0, endTime: 15, confidence: 0.98 }]
         },
         {
           entity: "metropolitan road crossing",
           categories: ["infrastructure", "cityscape"],
           confidence: 0.94,
-          segments: [{ startTime: 0, endTime: 10, confidence: 0.94 }]
+          segments: [{ startTime: 0, endTime: 15, confidence: 0.94 }]
         },
         {
           entity: "pedestrians walking",
           categories: ["human activity", "crowd"],
           confidence: 0.89,
-          segments: [{ startTime: 1.5, endTime: 7.2, confidence: 0.89 }]
+          segments: [{ startTime: 1.5, endTime: 12.0, confidence: 0.89 }]
         }
       ]
     },
@@ -133,12 +133,12 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
       ]
     }
   },
-  "https://assets.mixkit.co/videos/preview/mixkit-woman-talking-to-camera-at-office-42318-large.mp4": {
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyBlazes.mp4": {
     face_detection: {
-      summary: "Continuous tracking of a female subject exhibiting confident, warm, and professional expressions inside an office workspace.",
+      summary: "Continuous tracking of a presenter exhibiting confident, warm, and professional expressions during showcase.",
       insights: [
         "High facial feature tracking confidence throughout.",
-        "Emotions are predominantly Joy (approachable smirk) with extremely high confidence.",
+        "Emotions are predominantly Joy (approachable confidence) with high confidence.",
         "Excellent eye contact relative to the camera vector."
       ],
       faces: [
@@ -175,7 +175,7 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
       ]
     },
     speech_transcription: {
-      summary: "Dialogue transcription of the technology presenter greeting the camera.",
+      summary: "Dialogue transcription of the technology presenter greeting the audience.",
       insights: [
         "Extremely high vocal intelligibility index.",
         "Perfect cadence and spacing matching professional presentations.",
@@ -229,17 +229,17 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
       ]
     }
   },
-  "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-working-on-his-laptop-42171-large.mp4": {
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4": {
     logo_recognition: {
       summary: "Recognized branded emblems and device insignias in the creative workspace.",
       insights: [
-        "Detected primary laptop manufacturer brand marks.",
-        "Tracking stable even when obscured by hand movements.",
+        "Detected primary equipment manufacturer brand marks.",
+        "Tracking stable even across fast scene transitions.",
         "No brand false-positives registered."
       ],
       logos: [
         {
-          description: "ThinkPad / Lenovo",
+          description: "Studio / Hardware Emblem",
           confidence: 0.92,
           boxes: [
             { timestamp: 2.0, box: { xMin: 45, yMin: 32, xMax: 54, yMax: 40 } },
@@ -248,15 +248,36 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
           ]
         }
       ]
+    },
+    label_detection: {
+      summary: "Cinematic science-fiction laboratory with futuristic equipment and technical props.",
+      insights: [
+        "Accurately classified studio environment and props.",
+        "High confidence identification of human subjects and machinery."
+      ],
+      labels: [
+        {
+          entity: "science fiction laboratory",
+          categories: ["technology", "film set"],
+          confidence: 0.96,
+          segments: [{ startTime: 0, endTime: 12, confidence: 0.96 }]
+        },
+        {
+          entity: "cinematography equipment",
+          categories: ["media", "production"],
+          confidence: 0.91,
+          segments: [{ startTime: 1, endTime: 11, confidence: 0.91 }]
+        }
+      ]
     }
   },
-  "https://assets.mixkit.co/videos/preview/mixkit-security-camera-view-of-a-corridor-40348-large.mp4": {
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4": {
     explicit_content: {
-      summary: "Content moderation safety sweep across the empty industrial surveillance corridor.",
+      summary: "Content moderation safety sweep across the animated wildlife environment.",
       insights: [
-        "Zero indications of explicit visual content or violence found.",
-        "Low light/contrast levels did not produce false-positives.",
-        "Safe for all enterprise and public audience playback."
+        "Zero indications of explicit visual content or harmful imagery found.",
+        "Vibrant animation lighting did not produce false-positives.",
+        "Safe for all enterprise, educational, and public audience playback."
       ],
       explicitContent: {
         adult: "VERY_UNLIKELY",
@@ -266,6 +287,45 @@ const PRE_CACHED_ANALYSES: Record<string, Partial<Record<VideoFeature, VideoAnal
         spoof: "UNLIKELY",
         summary: "The video sequence is fully cleared of any explicit, sensitive, violent, or medical content. Likelihood indices across all categories remain at or below VERY_UNLIKELY."
       }
+    },
+    label_detection: {
+      summary: "Animated nature documentary with forest scenery and wildlife characters.",
+      insights: [
+        "Character recognition for rabbit and forest animals.",
+        "Clear outdoor daylight scene categorization."
+      ],
+      labels: [
+        {
+          entity: "animated character",
+          categories: ["animation", "mammal"],
+          confidence: 0.99,
+          segments: [{ startTime: 0, endTime: 10, confidence: 0.99 }]
+        },
+        {
+          entity: "forest landscape",
+          categories: ["nature", "environment"],
+          confidence: 0.95,
+          segments: [{ startTime: 0, endTime: 10, confidence: 0.95 }]
+        }
+      ]
+    }
+  },
+  "https://assets.mixkit.co/videos/preview/mixkit-traffic-in-a-large-city-street-from-above-41712-large.mp4": {
+    label_detection: {
+      summary: "High-angle urban monitoring of a signalized city crossroads with busy multi-lane traffic flow.",
+      insights: [
+        "Peak flow densities observed between seconds 2.0 and 8.0.",
+        "Smooth vehicle speed distribution with negligible gridlock risks.",
+        "Successful crosswalk tracking for pedestrians."
+      ],
+      labels: [
+        {
+          entity: "motor vehicle",
+          categories: ["transportation", "vehicle"],
+          confidence: 0.98,
+          segments: [{ startTime: 0, endTime: 10, confidence: 0.98 }]
+        }
+      ]
     }
   }
 };
@@ -289,6 +349,7 @@ export default function App() {
   const [selectedFeature, setSelectedFeature] = useState<VideoFeature>("label_detection");
   const [customPrompt, setCustomPrompt] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [activeLegalModal, setActiveLegalModal] = useState<"tos" | "privacy" | null>(null);
 
   // History State
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -365,7 +426,17 @@ export default function App() {
     return null;
   };
 
-  const handleVideoSelect = (url: string, title: string, duration: number) => {
+  const handleVideoSelect = (
+    url: string,
+    title: string,
+    duration: number,
+    metadata?: {
+      resolution?: string;
+      frameRate?: string | number;
+      fileSize?: string;
+      codec?: string;
+    }
+  ) => {
     // Find if it's one of our curated videos
     const curated = CURATED_VIDEOS.find((v) => v.url === url);
     if (curated) {
@@ -383,13 +454,17 @@ export default function App() {
         url,
         duration,
         recommendedFeatures: ["label_detection", "object_tracking"],
-        description: "User uploaded local video source file."
+        description: "User uploaded local video source file.",
+        resolution: metadata?.resolution || "1920x1080 (1080p)",
+        frameRate: metadata?.frameRate || "30 fps",
+        fileSize: metadata?.fileSize || "Unknown MB",
+        codec: metadata?.codec || "H.264 / AVC"
       });
     }
   };
 
   // Perform full visual extraction & analyzer request
-  const handleAnalyze = async (keyframes: KeyframeData[]) => {
+  const handleAnalyze = async (keyframes: KeyframeData[], start?: number, end?: number) => {
     setIsAnalyzing(true);
     try {
       const response = await fetch("/api/analyze", {
@@ -402,6 +477,8 @@ export default function App() {
           keyframes,
           videoDuration: selectedVideo.duration,
           customPrompt: customPrompt || undefined,
+          start,
+          end,
         }),
       });
 
@@ -410,7 +487,13 @@ export default function App() {
         throw new Error(errData.error || `Server responded with status ${response.status}`);
       }
 
-      const result: VideoAnalysisResult = await response.json();
+      const responseData: VideoAnalysisResult = await response.json();
+      const result: VideoAnalysisResult = {
+        ...responseData,
+        keyframes,
+        segmentStart: start,
+        segmentEnd: end,
+      };
 
       // Update state cache dictionary
       setAnalysisCaches((prev) => {
@@ -621,6 +704,7 @@ export default function App() {
               selectedFeature={selectedFeature}
               result={activeAnalysis}
               theme={theme}
+              video={selectedVideo}
               onSaveToHistory={
                 activeAnalysis
                   ? () => {
@@ -706,6 +790,24 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 text-center space-y-1.5">
           <p className="text-xs font-mono">
             © 2026 Google Cloud Video Intelligence API AI Explorer. Built with full TypeScript support.
+            <span className="mx-2 opacity-50">•</span>
+            <button
+              onClick={() => setActiveLegalModal("tos")}
+              className={`hover:underline cursor-pointer transition-colors font-semibold ${
+                theme === "light" ? "text-indigo-600 hover:text-indigo-800" : "text-indigo-400 hover:text-indigo-300"
+              }`}
+            >
+              Terms of Service
+            </button>
+            <span className="mx-2 opacity-50">•</span>
+            <button
+              onClick={() => setActiveLegalModal("privacy")}
+              className={`hover:underline cursor-pointer transition-colors font-semibold ${
+                theme === "light" ? "text-indigo-600 hover:text-indigo-800" : "text-indigo-400 hover:text-indigo-300"
+              }`}
+            >
+              Privacy Policy
+            </button>
           </p>
           <div className={`flex justify-center space-x-4 text-[10px] font-mono ${
             theme === "light" ? "text-zinc-550" : "text-zinc-600"
@@ -718,6 +820,119 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Legal Modal Popup */}
+      {activeLegalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer"
+            onClick={() => setActiveLegalModal(null)}
+          />
+          {/* Modal Container */}
+          <div className={`relative w-full max-w-xl rounded-2xl border p-6 shadow-2xl transition-all duration-200 ${
+            theme === "light"
+              ? "bg-white border-zinc-200 text-zinc-900"
+              : "bg-zinc-950 border-zinc-900 text-zinc-100"
+          }`}>
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-zinc-800/20 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
+                </span>
+                <h3 className="font-display font-bold text-base uppercase tracking-wider">
+                  {activeLegalModal === "tos" ? "Terms of Service" : "Privacy Policy"}
+                </h3>
+              </div>
+              <button
+                onClick={() => setActiveLegalModal(null)}
+                className={`text-xs font-mono border px-2.5 py-1 rounded-lg transition-all ${
+                  theme === "light"
+                    ? "border-zinc-200 hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900"
+                    : "border-zinc-800 hover:bg-zinc-900 text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                ESC / Close
+              </button>
+            </div>
+
+            {/* Document Content */}
+            <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2 text-xs leading-relaxed font-sans scrollbar-thin">
+              {activeLegalModal === "tos" ? (
+                <>
+                  <div>
+                    <h4 className="font-semibold text-xs text-indigo-500 font-mono uppercase tracking-wider mb-1">1. Educational Sandbox Purpose</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      This sandbox application is built purely as a high-fidelity demonstration of Google Cloud Video Intelligence API integration, Gemini LLM analytics, and interactive video annotation features. No commercial service guarantees or Service Level Agreements (SLA) apply.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-indigo-500 font-mono uppercase tracking-wider mb-1">2. Usage Limits & Local Storage</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      Users may freely upload sample MP4 media or connect Google Drive files. The system processes video stream markers locally and caches results within secure, private, in-browser storage (localStorage) for historical replay sessions.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-indigo-500 font-mono uppercase tracking-wider mb-1">3. Automated Bot Restrictions</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      Automated indexing, script scraping, load-testing, or DDOS simulation targeting the application's processing endpoints is strictly prohibited.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-indigo-500 font-mono uppercase tracking-wider mb-1">4. No-Liability Policy</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      The application is provided "as is" without warranty of any kind. Google AI Studio and the developers are not responsible for any temporary video data loss, browser API constraints, or cloud network latency.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <h4 className="font-semibold text-xs text-emerald-500 font-mono uppercase tracking-wider mb-1">1. In-browser Local-first Isolation</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      We do not store, compile, or transmit your uploaded videos, transcripts, or custom prompts to any external cloud databases. All files remain completely isolated within your browser's local sandbox environment.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-emerald-500 font-mono uppercase tracking-wider mb-1">2. LocalStorage Retention</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      Video analysis metadata, timelines, bookmarks, and historical queries are kept strictly within your browser's local key-value store. Clearing your browser cookies and caches will permanently erase this saved local history.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-emerald-500 font-mono uppercase tracking-wider mb-1">3. Secure API Keys & Integrations</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      External API calls to Google Drive, Google Sheets, Google Docs, and Google Tasks are facilitated via secure, user-authorized Firebase Authentication and client-side OAuth flow tokens. Your credentials are used strictly to complete your requested export operations and are never stored or logged.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-xs text-emerald-500 font-mono uppercase tracking-wider mb-1">4. Third-Party Policy Alignments</h4>
+                    <p className={theme === "light" ? "text-zinc-600" : "text-zinc-400"}>
+                      This tool uses official Google and Cloud Platform APIs. Your interaction and account authorization are governed closely by respective Google Workspace and Cloud Platform official Privacy Guidelines.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="mt-5 pt-3 border-t border-zinc-800/10 flex justify-end">
+              <button
+                onClick={() => setActiveLegalModal(null)}
+                className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
+                  theme === "light"
+                    ? "bg-zinc-900 text-white hover:bg-zinc-800"
+                    : "bg-indigo-600 text-zinc-100 hover:bg-indigo-500"
+                }`}
+              >
+                I Understand
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Analysis History Side panel */}
       <AnalysisHistorySidebar

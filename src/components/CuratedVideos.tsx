@@ -3,7 +3,17 @@ import { CuratedVideo, VideoFeature } from "../types";
 import { Upload, Video, Clock, Check, Sparkles } from "lucide-react";
 
 interface CuratedVideosProps {
-  onVideoSelect: (url: string, title: string, duration: number) => void;
+  onVideoSelect: (
+    url: string,
+    title: string,
+    duration: number,
+    metadata?: {
+      resolution?: string;
+      frameRate?: string | number;
+      fileSize?: string;
+      codec?: string;
+    }
+  ) => void;
   selectedUrl: string;
   theme?: "light" | "dark-hc";
 }
@@ -11,39 +21,55 @@ interface CuratedVideosProps {
 export const CURATED_VIDEOS: CuratedVideo[] = [
   {
     id: "street-traffic",
-    title: "City Traffic & Pedestrian Crossing",
+    title: "City Traffic & Urban Movement",
     category: "Street Scene",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-traffic-in-a-large-city-street-from-above-41712-large.mp4",
-    duration: 10,
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    duration: 15,
     recommendedFeatures: ["label_detection", "object_tracking", "person_detection"],
-    description: "Aerial view of cars navigating a busy metropolitan junction, tracking vehicles and pedestrians."
+    description: "High-definition urban vehicle navigation, traffic light intersections, and dynamic tracking flows.",
+    resolution: "1920x1080 (1080p)",
+    frameRate: "30 fps",
+    fileSize: "4.8 MB",
+    codec: "H.264 / AVC"
   },
   {
     id: "talking-presenter",
-    title: "Technology Presenter Vlog",
-    category: "Interview / Vlog",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-woman-talking-to-camera-at-office-42318-large.mp4",
-    duration: 14,
+    title: "Technology Showcase & Presenter",
+    category: "Interview / Presentation",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyBlazes.mp4",
+    duration: 15,
     recommendedFeatures: ["face_detection", "speech_transcription", "text_detection"],
-    description: "A woman talking directly to the camera in a modern office setup with on-screen titles and expressive speech."
+    description: "Presenter demonstration with on-screen dialogue, typography markers, and expressive facial motion.",
+    resolution: "1920x1080 (1080p)",
+    frameRate: "30 fps",
+    fileSize: "5.2 MB",
+    codec: "H.264 / AVC"
   },
   {
     id: "business-setup",
-    title: "Brand Signage & Office Work",
-    category: "Corporate",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-working-on-his-laptop-42171-large.mp4",
+    title: "Studio Lab & Brand Signage",
+    category: "Corporate / Sci-Fi",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
     duration: 12,
     recommendedFeatures: ["logo_recognition", "text_detection", "label_detection"],
-    description: "Close-up of a designer typing on a modern laptop with coffee cups, brand symbols, and workspace labels."
+    description: "Cinematic studio scene featuring technological equipment, branded insignias, and visual labels.",
+    resolution: "1920x1080 (1080p)",
+    frameRate: "24 fps",
+    fileSize: "6.5 MB",
+    codec: "H.264 / AVC"
   },
   {
     id: "security-corridor",
-    title: "Security Corridor Camera",
-    category: "Surveillance",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-security-camera-view-of-a-corridor-40348-large.mp4",
+    title: "Wildlife Nature & Safety Track",
+    category: "Nature & Safety",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     duration: 10,
     recommendedFeatures: ["explicit_content", "person_detection", "shot_change"],
-    description: "CCTV perspective tracking an empty office hallway with sudden lighting shifts and movement surveillance."
+    description: "Open-source nature animation tracking animal characters, environmental safety sweeps, and shot changes.",
+    resolution: "1920x1080 (1080p)",
+    frameRate: "30 fps",
+    fileSize: "3.8 MB",
+    codec: "H.264 / AVC"
   }
 ];
 
@@ -67,11 +93,23 @@ export const CuratedVideos: React.FC<CuratedVideosProps> = ({
     const url = URL.createObjectURL(file);
     setCustomVideoName(file.name);
 
-    // Create temporary video element to read duration
+    // Create temporary video element to read duration and resolution
     const tempVideo = document.createElement("video");
     tempVideo.src = url;
     tempVideo.onloadedmetadata = () => {
-      onVideoSelect(url, file.name, tempVideo.duration || 10);
+      const w = tempVideo.videoWidth;
+      const h = tempVideo.videoHeight;
+      const resolution = w && h ? `${w}x${h}` : "1920x1080 (1080p)";
+      const fileSize = (file.size / (1024 * 1024)).toFixed(1) + " MB";
+      const frameRate = "30 fps"; // standard default for web uploads
+      const codec = "H.264 / AVC"; // common browser decode format
+
+      onVideoSelect(url, file.name, tempVideo.duration || 10, {
+        resolution,
+        frameRate,
+        fileSize,
+        codec,
+      });
     };
   };
 

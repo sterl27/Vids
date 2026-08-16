@@ -26,6 +26,10 @@ export interface CuratedVideo {
   duration: number;
   recommendedFeatures: VideoFeature[];
   description: string;
+  resolution?: string;
+  frameRate?: string | number;
+  fileSize?: string;
+  codec?: string;
 }
 
 export interface KeyframeData {
@@ -129,4 +133,7 @@ export interface VideoAnalysisResult {
   speech?: SpeechTranscript[];
   textDetections?: TextDetectionAnnotation[];
   explicitContent?: ExplicitContentAnnotation;
+  keyframes?: KeyframeData[];
+  segmentStart?: number;
+  segmentEnd?: number;
 }

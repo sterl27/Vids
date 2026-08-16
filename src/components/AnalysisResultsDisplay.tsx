@@ -1,5 +1,17 @@
 import React from "react";
-import { VideoFeature, VideoAnalysisResult } from "../types";
+import { VideoFeature, VideoAnalysisResult, CuratedVideo } from "../types";
+import { jsPDF } from "jspdf";
+import { EntityConfidenceTimeline } from "./EntityConfidenceTimeline";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  Legend,
+} from "recharts";
 import {
   Tag,
   Smile,
@@ -16,6 +28,8 @@ import {
   Download,
   FileJson,
   History,
+  Tv,
+  FileText,
 } from "lucide-react";
 
 interface AnalysisResultsDisplayProps {
@@ -23,6 +37,7 @@ interface AnalysisResultsDisplayProps {
   result: VideoAnalysisResult | null;
   theme?: "light" | "dark-hc";
   onSaveToHistory?: () => void;
+  video?: CuratedVideo | null;
 }
 
 export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
@@ -30,6 +45,7 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
   result,
   theme = "dark-hc",
   onSaveToHistory,
+  video,
 }) => {
   if (!result) {
     return (
@@ -42,6 +58,186 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
       </div>
     );
   }
+
+  const chartData = React.useMemo(() => {
+    if (!result) return [];
+    
+    const duration = video?.duration || 10;
+    
+    if (selectedFeature === "face_detection" && result.faces) {
+      const tsSet = new Set<number>();
+      result.faces.forEach(f => f.boundingBoxes.forEach(b => tsSet.add(parseFloat(b.timestamp.toFixed(1)))));
+      tsSet.add(0);
+      tsSet.add(parseFloat(duration.toFixed(1)));
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.faces?.forEach(face => {
+          const matchingBox = face.boundingBoxes.find(b => Math.abs(b.timestamp - ts) < 0.6);
+          const key = `Face #${face.faceId}`;
+          if (matchingBox) {
+            if (matchingBox.emotions) {
+              point[`${key} Joy`] = matchingBox.emotions.joy;
+              point[`${key} Sorrow`] = matchingBox.emotions.sorrow;
+              point[`${key} Surprise`] = matchingBox.emotions.surprise;
+              point[`${key} Anger`] = matchingBox.emotions.anger;
+            } else {
+              point[key] = 1.0;
+            }
+          } else {
+            if (face.boundingBoxes[0]?.emotions) {
+              point[`${key} Joy`] = 0;
+              point[`${key} Sorrow`] = 0;
+              point[`${key} Surprise`] = 0;
+              point[`${key} Anger`] = 0;
+            } else {
+              point[key] = 0;
+            }
+          }
+        });
+        return point;
+      });
+    }
+    
+    if (selectedFeature === "object_tracking" && result.objects) {
+      const tsSet = new Set<number>();
+      result.objects.forEach(o => o.boxes.forEach(b => tsSet.add(parseFloat(b.timestamp.toFixed(1)))));
+      tsSet.add(0);
+      tsSet.add(parseFloat(duration.toFixed(1)));
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.objects?.forEach(obj => {
+          const key = `${obj.entity} (#${obj.trackId})`;
+          const matchingBox = obj.boxes.find(b => Math.abs(b.timestamp - ts) < 0.6);
+          point[key] = matchingBox ? obj.confidence : 0;
+        });
+        return point;
+      });
+    }
+    
+    if (selectedFeature === "logo_recognition" && result.logos) {
+      const tsSet = new Set<number>();
+      result.logos.forEach(l => l.boxes.forEach(b => tsSet.add(parseFloat(b.timestamp.toFixed(1)))));
+      tsSet.add(0);
+      tsSet.add(parseFloat(duration.toFixed(1)));
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.logos?.forEach(logo => {
+          const key = logo.description;
+          const matchingBox = logo.boxes.find(b => Math.abs(b.timestamp - ts) < 0.6);
+          point[key] = matchingBox ? logo.confidence : 0;
+        });
+        return point;
+      });
+    }
+
+    if (selectedFeature === "text_detection" && result.textDetections) {
+      const tsSet = new Set<number>();
+      result.textDetections.forEach(t => t.boxes.forEach(b => tsSet.add(parseFloat(b.timestamp.toFixed(1)))));
+      tsSet.add(0);
+      tsSet.add(parseFloat(duration.toFixed(1)));
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.textDetections?.forEach(txt => {
+          const key = `"${txt.text.substring(0, 15)}"`;
+          const matchingBox = txt.boxes.find(b => Math.abs(b.timestamp - ts) < 0.6);
+          point[key] = matchingBox ? txt.confidence : 0;
+        });
+        return point;
+      });
+    }
+
+    if (selectedFeature === "person_detection" && result.people) {
+      const tsSet = new Set<number>();
+      result.people.forEach(p => p.boxes.forEach(b => tsSet.add(parseFloat(b.timestamp.toFixed(1)))));
+      tsSet.add(0);
+      tsSet.add(parseFloat(duration.toFixed(1)));
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.people?.forEach(person => {
+          const key = `Person #${person.personId}`;
+          const matchingBox = person.boxes.find(b => Math.abs(b.timestamp - ts) < 0.6);
+          point[key] = matchingBox ? 1.0 : 0;
+        });
+        return point;
+      });
+    }
+
+    if (selectedFeature === "label_detection" && result.labels) {
+      const tsSet = new Set<number>();
+      for (let i = 0; i <= duration; i += 1.0) {
+        tsSet.add(i);
+      }
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.labels?.forEach(label => {
+          const key = label.entity;
+          const activeSegment = label.segments.find(seg => ts >= seg.startTime && ts <= seg.endTime);
+          point[key] = activeSegment ? activeSegment.confidence : 0;
+        });
+        return point;
+      });
+    }
+
+    if (selectedFeature === "speech_transcription" && result.speech) {
+      const tsSet = new Set<number>();
+      for (let i = 0; i <= duration; i += 1.0) {
+        tsSet.add(i);
+      }
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.speech?.forEach((s, idx) => {
+          const key = `Speech Seg #${idx + 1}`;
+          const isActive = ts >= s.startTime && ts <= s.endTime;
+          point[key] = isActive ? s.confidence : 0;
+        });
+        return point;
+      });
+    }
+
+    if (selectedFeature === "shot_change" && result.shots) {
+      const tsSet = new Set<number>();
+      for (let i = 0; i <= duration; i += 1.0) {
+        tsSet.add(i);
+      }
+      const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+      
+      return sortedTs.map(ts => {
+        const point: any = { time: ts };
+        result.shots?.forEach((s, idx) => {
+          const key = `Shot #${idx + 1}`;
+          const isActive = ts >= s.startTime && ts <= s.endTime;
+          point[key] = isActive ? s.confidence : 0;
+        });
+        return point;
+      });
+    }
+
+    return [];
+  }, [result, selectedFeature, video]);
+
+  const chartKeys = React.useMemo(() => {
+    if (chartData.length === 0) return [];
+    return Object.keys(chartData[0]).filter(k => k !== "time");
+  }, [chartData]);
+
+  const visibleKeys = React.useMemo(() => {
+    if (chartKeys.length <= 5) return chartKeys;
+    return chartKeys.slice(0, 5);
+  }, [chartKeys]);
 
   const convertToCSV = (feature: VideoFeature, data: VideoAnalysisResult): string => {
     let rows: string[][] = [];
@@ -248,6 +444,366 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  const downloadPDF = () => {
+    if (!result) return;
+
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 15;
+    const contentWidth = pageWidth - 2 * margin;
+
+    let y = 15;
+
+    // Helper to check for space and add page
+    const checkPageBreak = (neededHeight: number) => {
+      if (y + neededHeight > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+        drawFooter();
+      }
+    };
+
+    // Footer drawer
+    const drawFooter = () => {
+      const pageCount = doc.internal.pages.length - 1;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(113, 113, 122);
+      doc.text(
+        `AI Studio Video Analysis Studio  |  Generated on ${new Date().toLocaleDateString()}`,
+        margin,
+        pageHeight - 8
+      );
+      doc.text(
+        `Page ${pageCount}`,
+        pageWidth - margin,
+        pageHeight - 8,
+        { align: "right" }
+      );
+    };
+
+    // Draw header banner
+    doc.setFillColor(15, 23, 42); // slate-900 background for top banner
+    doc.rect(0, 0, pageWidth, 40, "F");
+
+    // Decorative emerald accent line
+    doc.setFillColor(16, 185, 129); // emerald-500
+    doc.rect(0, 40, pageWidth, 2, "F");
+
+    // Title text inside banner
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(255, 255, 255);
+    doc.text("VIDEO INTELLIGENCE & AI ANALYSIS REPORT", margin, 18);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(148, 163, 184); // slate-400
+    doc.text(`Target Feature: ${selectedFeature.replace("_", " ").toUpperCase()}`, margin, 26);
+    doc.text(`Source Media: ${video?.title || "Uploaded Video File"}`, margin, 32);
+
+    y = 52;
+
+    // Metadata Block
+    doc.setDrawColor(228, 228, 231); // zinc-200
+    doc.setFillColor(250, 250, 250); // zinc-50
+    doc.roundedRect(margin, y, contentWidth, 24, 2, 2, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(113, 113, 122); // zinc-500
+
+    doc.text("RESOLUTION", margin + 5, y + 6);
+    doc.text("DURATION", margin + 45, y + 6);
+    doc.text("FILE SIZE", margin + 85, y + 6);
+    doc.text("CODEC", margin + 125, y + 6);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(24, 24, 27); // zinc-900
+
+    doc.text(video?.resolution || "1920x1080 (1080p)", margin + 5, y + 14);
+    doc.text(`${video?.duration || 10}s`, margin + 45, y + 14);
+    doc.text(video?.fileSize || "4.8 MB", margin + 85, y + 14);
+    doc.text(video?.codec || "H.264 / AVC", margin + 125, y + 14);
+
+    y += 34;
+
+    // 1. Executive Summary
+    checkPageBreak(30);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(79, 70, 229); // indigo-600
+    doc.text("1. EXECUTIVE SUMMARY & TEXTUAL ANALYSIS", margin, y);
+    doc.setDrawColor(79, 70, 229);
+    doc.setLineWidth(0.3);
+    doc.line(margin, y + 2, margin + 80, y + 2);
+    y += 8;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(39, 39, 42); // zinc-800
+    
+    const summaryLines = doc.splitTextToSize(result.summary, contentWidth);
+    summaryLines.forEach((line: string) => {
+      checkPageBreak(5);
+      doc.text(line, margin, y);
+      y += 5.5;
+    });
+
+    y += 6;
+
+    // 2. Insights & Key Trends
+    if (result.insights && result.insights.length > 0) {
+      checkPageBreak(30);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(16, 185, 129); // emerald-600
+      doc.text("2. TEMPORAL INSIGHTS & DETECTED PATTERNS", margin, y);
+      doc.setDrawColor(16, 185, 129);
+      doc.line(margin, y + 2, margin + 80, y + 2);
+      y += 8;
+
+      result.insights.forEach((insight: string) => {
+        const bulletLines = doc.splitTextToSize(`•  ${insight}`, contentWidth - 4);
+        bulletLines.forEach((line: string, lineIdx: number) => {
+          checkPageBreak(5);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.5);
+          doc.setTextColor(39, 39, 42);
+          doc.text(line, margin + (lineIdx === 0 ? 0 : 4), y);
+          y += 5.5;
+        });
+        y += 1.5;
+      });
+    }
+
+    y += 6;
+
+    // 3. Selected Keyframe Metadata & Visual Extractions
+    checkPageBreak(35);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(14, 165, 233); // sky-500
+    doc.text("3. SELECTED KEYFRAME METADATA & VISUAL EXTRACTION", margin, y);
+    doc.setDrawColor(14, 165, 233);
+    doc.setLineWidth(0.3);
+    doc.line(margin, y + 2, margin + 115, y + 2);
+    y += 8;
+
+    const keyframeList = result.keyframes || [];
+    const segStart = result.segmentStart !== undefined ? result.segmentStart : 0;
+    const segEnd = result.segmentEnd !== undefined ? result.segmentEnd : (video?.duration || 10);
+
+    // Metadata summary line
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105); // slate-600
+    doc.text(
+      `Analysis Segment Window: ${segStart.toFixed(1)}s - ${segEnd.toFixed(1)}s  |  Frames Sampled: ${keyframeList.length || 6}  |  Interval: ${((segEnd - segStart) / Math.max(1, (keyframeList.length || 6) + 1)).toFixed(2)}s`,
+      margin,
+      y
+    );
+    y += 7;
+
+    if (keyframeList.length > 0) {
+      const colWidth = 56;
+      const rowHeight = 36;
+      const imgWidth = 54;
+      const imgHeight = 28;
+
+      let currentX = margin;
+      let maxRowY = y;
+
+      keyframeList.forEach((kf, index) => {
+        checkPageBreak(rowHeight + 10);
+
+        const colIndex = index % 3;
+        if (colIndex === 0 && index > 0) {
+          y = maxRowY + 6;
+          checkPageBreak(rowHeight + 10);
+        }
+
+        currentX = margin + colIndex * (colWidth + 4);
+
+        doc.setDrawColor(226, 232, 240); // slate-200
+        doc.setFillColor(248, 250, 252); // slate-50
+        doc.roundedRect(currentX, y, colWidth, rowHeight, 1.5, 1.5, "FD");
+
+        if (kf.base64) {
+          try {
+            let imgData = kf.base64;
+            if (!imgData.startsWith("data:")) {
+              imgData = `data:image/jpeg;base64,${imgData}`;
+            }
+            doc.addImage(imgData, "JPEG", currentX + 1, y + 1, imgWidth, imgHeight);
+          } catch {
+            doc.setFillColor(241, 245, 249);
+            doc.rect(currentX + 1, y + 1, imgWidth, imgHeight, "F");
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            doc.text("Frame Image", currentX + 15, y + 15);
+          }
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(15, 23, 42); // slate-900
+        doc.text(`Frame #${index + 1} (${kf.timestamp.toFixed(1)}s)`, currentX + 2, y + rowHeight - 2);
+
+        maxRowY = Math.max(maxRowY, y + rowHeight);
+      });
+
+      y = maxRowY + 8;
+    } else {
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text("Keyframe metadata generated across 1 FPS frame sampling timeline interval.", margin, y);
+      y += 6;
+    }
+
+    y += 4;
+
+    // 4. Technical Feature Details logs
+    checkPageBreak(30);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(124, 58, 237); // violet-600
+    doc.text(`4. CHRONOLOGICAL STREAM LOGS (${selectedFeature.toUpperCase()})`, margin, y);
+    doc.setDrawColor(124, 58, 237);
+    doc.line(margin, y + 2, margin + 110, y + 2);
+    y += 8;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(39, 39, 42);
+
+    // Render features dynamically in a structured text layout inside PDF
+    if (selectedFeature === "label_detection" && result.labels) {
+      result.labels.forEach((lbl) => {
+        checkPageBreak(12);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• ${lbl.entity}`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(`(Confidence: ${Math.round(lbl.confidence * 100)}%, categories: ${lbl.categories.join(", ") || "None"})`, margin + 4, y + 4.5);
+        y += 9;
+      });
+    } else if (selectedFeature === "face_detection" && result.faces) {
+      result.faces.forEach((face) => {
+        checkPageBreak(15);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• Face Profile #${face.faceId}`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        const boxes = face.boundingBoxes;
+        const start = boxes[0]?.timestamp.toFixed(1) || "0.0";
+        const end = boxes[boxes.length - 1]?.timestamp.toFixed(1) || "0.0";
+        doc.text(`Track range: ${start}s - ${end}s (${boxes.length} frames detected)`, margin + 4, y + 4.5);
+        if (boxes[0]?.emotions) {
+          const em = boxes[0].emotions;
+          doc.text(`Emotions detected: Joy ${Math.round(em.joy*100)}%, Sorrow ${Math.round(em.sorrow*100)}%, Surprise ${Math.round(em.surprise*100)}%, Anger ${Math.round(em.anger*100)}%`, margin + 4, y + 8.5);
+          y += 4;
+        }
+        y += 9;
+      });
+    } else if (selectedFeature === "explicit_content" && result.explicitContent) {
+      const ec = result.explicitContent;
+      const categories = [
+        { label: "Adult / Pornographic Content", rating: ec.adult },
+        { label: "Medical / Surgery Content", rating: ec.medical },
+        { label: "Violence & Gore", rating: ec.violence },
+        { label: "Racy / Suggestive Content", rating: ec.racy },
+        { label: "Spoof / Meme Satire", rating: ec.spoof },
+      ];
+      categories.forEach((cat) => {
+        checkPageBreak(8);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• ${cat.label}:`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Rating Likelihood: ${cat.rating}`, margin + 50, y);
+        y += 6;
+      });
+    } else if (selectedFeature === "logo_recognition" && result.logos) {
+      result.logos.forEach((logo) => {
+        checkPageBreak(10);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• ${logo.description}`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(`Confidence: ${Math.round(logo.confidence * 100)}% | Found at keyframe markers: ${logo.boxes.map(b => `${b.timestamp.toFixed(1)}s`).join(", ")}`, margin + 4, y + 4.5);
+        y += 9;
+      });
+    } else if (selectedFeature === "object_tracking" && result.objects) {
+      result.objects.forEach((obj) => {
+        checkPageBreak(10);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• Tracked Object: ${obj.entity} (Track ID: ${obj.trackId})`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(`Confidence score: ${Math.round(obj.confidence * 100)}% over timeline points: ${obj.boxes.map(b => `${b.timestamp.toFixed(1)}s`).join(", ")}`, margin + 4, y + 4.5);
+        y += 9;
+      });
+    } else if (selectedFeature === "person_detection" && result.people) {
+      result.people.forEach((p) => {
+        checkPageBreak(10);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• Detected Person #${p.personId}`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(`Attire characteristics: ${p.clothing ? p.clothing.join(", ") : "Unspecified/Default apparel"}`, margin + 4, y + 4.5);
+        y += 9;
+      });
+    } else if (selectedFeature === "shot_change" && result.shots) {
+      result.shots.forEach((shot, index) => {
+        checkPageBreak(8);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• Shot segment #${index + 1}:`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.text(`${shot.startTime.toFixed(2)}s to ${shot.endTime.toFixed(2)}s  (Confidence: ${Math.round(shot.confidence * 100)}%)`, margin + 35, y);
+        y += 7;
+      });
+    } else if (selectedFeature === "speech_transcription" && result.speech) {
+      result.speech.forEach((line, index) => {
+        checkPageBreak(15);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Dialogue segment #${index + 1} (${line.startTime.toFixed(1)}s - ${line.endTime.toFixed(1)}s):`, margin, y);
+        doc.setFont("helvetica", "italic");
+        doc.setFontSize(9);
+        const wrappedLine = doc.splitTextToSize(`"${line.text}"`, contentWidth - 6);
+        wrappedLine.forEach((subLine: string) => {
+          checkPageBreak(5);
+          doc.text(subLine, margin + 4, y + 4.5);
+          y += 5;
+        });
+        y += 4;
+      });
+    } else if (selectedFeature === "text_detection" && result.textDetections) {
+      result.textDetections.forEach((txt) => {
+        checkPageBreak(10);
+        doc.setFont("helvetica", "bold");
+        doc.text(`• Found Overlay Text: "${txt.text}"`, margin, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(`Confidence rating: ${Math.round(txt.confidence * 100)}% detected on screen.`, margin + 4, y + 4.5);
+        y += 9;
+      });
+    }
+
+    drawFooter();
+
+    // Trigger Browser Save file
+    const filename = `video_ai_intelligence_report_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(filename);
   };
 
   // Render Explicit Content moderation meters
@@ -655,6 +1211,126 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
         </div>
       </div>
  
+      {/* Technical Video Metadata Section */}
+      {video && (
+        <div className={`p-4 border rounded-2xl transition-colors duration-200 ${
+          isLight
+            ? "bg-white border-zinc-200 text-zinc-900 shadow-sm"
+            : "bg-zinc-950 border-zinc-900 text-zinc-100 shadow-lg"
+        }`}>
+          <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+              </span>
+              <h4 className={`font-display font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 ${
+                isLight ? "text-zinc-800" : "text-indigo-400"
+              }`}>
+                <Tv className="h-4 w-4 text-indigo-500" />
+                Technical Video Stream Metadata
+              </h4>
+            </div>
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
+              isLight
+                ? "bg-zinc-100 border-zinc-200 text-zinc-600"
+                : "bg-zinc-900/40 border-zinc-800 text-zinc-500"
+            }`}>
+              Stream Category: {video.category}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="space-y-0.5">
+              <span className="text-[10px] text-zinc-500 font-mono font-bold block uppercase tracking-wider">Stream Resolution</span>
+              <span className={`text-xs font-mono font-bold ${isLight ? "text-zinc-900" : "text-zinc-300"}`}>
+                {video.resolution || "1920x1080 (1080p)"}
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[10px] text-zinc-500 font-mono font-bold block uppercase tracking-wider">Target Frame Rate</span>
+              <span className={`text-xs font-mono font-bold ${isLight ? "text-zinc-900" : "text-zinc-300"}`}>
+                {video.frameRate ? `${video.frameRate}` : "30 fps"}
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[10px] text-zinc-500 font-mono font-bold block uppercase tracking-wider">Source File Size</span>
+              <span className={`text-xs font-mono font-bold ${isLight ? "text-zinc-900" : "text-zinc-300"}`}>
+                {video.fileSize || "4.8 MB"}
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[10px] text-zinc-500 font-mono font-bold block uppercase tracking-wider">Decoding Codec</span>
+              <span className={`text-xs font-mono font-bold ${isLight ? "text-zinc-900" : "text-zinc-300"}`}>
+                {video.codec || "H.264 / AVC"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Captured Keyframes Metadata UI Section */}
+      {result.keyframes && result.keyframes.length > 0 && (
+        <div className={`p-4 border rounded-2xl transition-colors duration-200 ${
+          isLight
+            ? "bg-white border-zinc-200 text-zinc-900 shadow-sm"
+            : "bg-zinc-950 border-zinc-900 text-zinc-100 shadow-lg"
+        }`}>
+          <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
+              </span>
+              <h4 className={`font-display font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 ${
+                isLight ? "text-zinc-800" : "text-sky-400"
+              }`}>
+                <Film className="h-4 w-4 text-sky-500" />
+                Captured Keyframe Visual Metadata ({result.keyframes.length} Frames)
+              </h4>
+            </div>
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
+              isLight
+                ? "bg-zinc-100 border-zinc-200 text-zinc-600"
+                : "bg-zinc-900/40 border-zinc-800 text-zinc-500"
+            }`}>
+              Segment: {result.segmentStart !== undefined ? result.segmentStart.toFixed(1) : "0.0"}s - {result.segmentEnd !== undefined ? result.segmentEnd.toFixed(1) : (video?.duration || 10).toFixed(1)}s
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            {result.keyframes.map((kf, idx) => (
+              <div key={idx} className={`p-2 border rounded-xl space-y-1.5 flex flex-col justify-between ${
+                isLight ? "bg-zinc-50 border-zinc-200" : "bg-zinc-900/40 border-zinc-800"
+              }`}>
+                <div className="relative aspect-video rounded-lg overflow-hidden bg-black/40 border border-zinc-800/50">
+                  <img
+                    src={kf.base64.startsWith("data:") ? kf.base64 : `data:image/jpeg;base64,${kf.base64}`}
+                    alt={`Keyframe ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute bottom-1 right-1 text-[9px] font-mono bg-black/80 text-sky-400 px-1 rounded border border-sky-500/30">
+                    {kf.timestamp.toFixed(1)}s
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-[10px] font-mono text-zinc-400">
+                  <span>Frame #{idx + 1}</span>
+                  <span className="text-zinc-500">{kf.timestamp.toFixed(1)}s</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Granular Entity Confidence Scores Timeline Chart */}
+      <EntityConfidenceTimeline
+        selectedFeature={selectedFeature}
+        result={result}
+        video={video}
+        theme={theme}
+      />
+
       {/* Feature Specific Detail List Card */}
       <div className={`p-5 border rounded-2xl space-y-4 shadow-sm transition-colors duration-200 ${
         isLight ? "bg-white border-zinc-200" : "bg-zinc-950/50 border-zinc-900"
@@ -702,7 +1378,7 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
               aria-label="Download results as JSON"
             >
               <FileJson className="h-4 w-4 text-indigo-500" />
-              <span>Export JSON</span>
+              <span>Download as JSON</span>
             </button>
             <button
               onClick={downloadCSV}
@@ -716,6 +1392,19 @@ export const AnalysisResultsDisplay: React.FC<AnalysisResultsDisplayProps> = ({
             >
               <Download className="h-4 w-4 text-emerald-500" />
               <span>Export CSV</span>
+            </button>
+            <button
+              onClick={downloadPDF}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg transition-all shadow-sm focus:ring-2 min-h-[36px] cursor-pointer ${
+                isLight
+                  ? "bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 focus:ring-indigo-500"
+                  : "bg-indigo-500 hover:bg-indigo-600 text-zinc-100 border border-indigo-600 focus:ring-white"
+              }`}
+              title="Download results as professional PDF document"
+              aria-label="Download results as PDF"
+            >
+              <FileText className="h-4 w-4 text-white" />
+              <span>Export PDF</span>
             </button>
           </div>
         </div>
