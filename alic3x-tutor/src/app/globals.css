@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/*
+ * Alic3X console design system. These tokens are non-negotiable across the
+ * ecosystem — the same values back the Hermes console and Musaix Pro.
+ */
+@theme {
+  --color-void: #05070c;
+  --color-panel: #060810;
+  --color-edge: #131826;
+
+  --color-cyan: #00ffc8;
+  --color-orange: #ff6b00;
+  --color-purple: #7b2fff;
+
+  --color-ink: #e6ecf5;
+  --color-muted: #6d7a90;
+
+  --font-display: var(--font-bebas), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-body: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle scanline wash — reads as console hardware, not decoration. */
+.console-grain {
+  background-image:
+    radial-gradient(
+      ellipse 80% 50% at 50% -20%,
+      color-mix(in oklab, var(--color-purple) 18%, transparent),
+      transparent
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 3px,
+      rgb(255 255 255 / 0.012) 3px 4px
+    );
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-edge);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--color-cyan) 40%, var(--color-edge));
+}
