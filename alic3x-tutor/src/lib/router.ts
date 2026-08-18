@@ -20,8 +20,11 @@ const CODE_HINTS =
 const PERCEPTION_HINTS =
   /\b(listen to|hear this|this bounce|spectrum|waveform|screenshot|this image|attached audio)\b/i;
 
+// Word-boundary matching means singulars do not cover plurals, so nouns that
+// learners naturally pluralise ("the vocals", "my hats") carry an explicit s?,
+// and open-ended stems use \w* rather than a fixed ending.
 const MUSIC_HINTS =
-  /\b(mix|mixing|master|mastering|lufs|eq|compress|sidechain|reverb|808|bpm|tempo|key|scale|chord|drum|kick|snare|hat|sample|arrangement|sound design|wavetable|phonk|synth|bass|vocal)\b/i;
+  /\b(mix|mixing|master|mastering|lufs|eq|compress\w*|sidechain|reverb|delay|808s?|bpm|tempo|swing|groove|shuffle|quantiz\w*|velocit\w*|transients?|keys?|scales?|chords?|drums?|kicks?|snares?|hi-?hats?|hats?|percussion|samples?|stems?|arrangement|sound design|wavetable|phonk|synths?|bass|vocals?|sub|low-?end|headroom|limiter|saturation|distortion|stereo|panning|filters?|lfo|envelopes?|adsr)\b/i;
 
 /**
  * Classify a learner turn. Order matters: perception wins over music because an
