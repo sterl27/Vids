@@ -44,38 +44,42 @@ export async function POST(req: Request) {
   const context = renderContext(chunks);
 
   const startedAt = Date.now();
-  let client = openrouter();
-  let activeModel: string = model;
+  const prompt = [
+    { role: "system" as const, content: TUTOR_SYSTEM },
+    ...(context ? [{ role: "system" as const, content: context }] : []),
+    ...messages,
+  ];
 
+  let activeModel: string = model;
   let stream;
   try {
-    stream = await client.chat.completions.create({
+    // Client construction is inside the try on purpose: a missing
+    // OPENROUTER_API_KEY throws here, and that must fall through to the local
+    // route like any other OpenRouter failure rather than surfacing as a 500.
+    stream = await openrouter().chat.completions.create({
       model,
       stream: true,
-      messages: [
-        { role: "system", content: TUTOR_SYSTEM },
-        ...(context ? [{ role: "system" as const, content: context }] : []),
-        ...messages,
-      ],
+      messages: prompt,
     });
   } catch (err) {
-    // OpenRouter down — try local Qwen3 on dell-right before giving up.
-    const local = localFallback();
-    if (!local) {
-      console.error("[chat] OpenRouter failed and no local fallback:", err);
-      return NextResponse.json({ error: "All model routes unavailable" }, { status: 502 });
+    // OpenRouter unusable — try local Qwen3 on dell-right before giving up.
+    console.warn("[chat] OpenRouter route failed, trying local fallback:", err);
+    try {
+      const local = localFallback();
+      if (!local) throw new Error("QWEN_BASE_URL is not set");
+      stream = await local.chat.completions.create({
+        model: LOCAL_FALLBACK,
+        stream: true,
+        messages: prompt,
+      });
+      activeModel = LOCAL_FALLBACK;
+    } catch (fallbackErr) {
+      console.error("[chat] all model routes unavailable:", fallbackErr);
+      return NextResponse.json(
+        { error: "All model routes unavailable" },
+        { status: 502 },
+      );
     }
-    client = local;
-    activeModel = LOCAL_FALLBACK;
-    stream = await client.chat.completions.create({
-      model: LOCAL_FALLBACK,
-      stream: true,
-      messages: [
-        { role: "system", content: TUTOR_SYSTEM },
-        ...(context ? [{ role: "system" as const, content: context }] : []),
-        ...messages,
-      ],
-    });
   }
 
   const encoder = new TextEncoder();

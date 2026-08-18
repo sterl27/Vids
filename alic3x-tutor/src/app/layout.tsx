@@ -28,12 +28,16 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${bebas.variable} ${jetbrains.variable} ${grotesk.variable} console-grain min-h-screen`}
-      >
-        {children}
-      </body>
+    // The font variables must sit on <html>, not <body>: the Tailwind @theme
+    // tokens that reference them (--font-display etc.) are declared on :root,
+    // and a :root custom property whose var() is only defined on a descendant
+    // is invalid at computed-value time — every element then inherits an empty
+    // value and silently falls back to the default sans stack.
+    <html
+      lang="en"
+      className={`${bebas.variable} ${jetbrains.variable} ${grotesk.variable}`}
+    >
+      <body className="console-grain min-h-screen">{children}</body>
     </html>
   );
 }
